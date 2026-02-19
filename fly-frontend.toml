@@ -1,0 +1,22 @@
+# Scalable frontend deploy — run from /frontend directory
+# fly deploy --config ../fly-frontend.toml
+
+app = "alcivartech-course-creator-frontend"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile.frontend"
+
+  [build.args]
+    BACKEND_URL = "http://alcivartech-course-creator-backend.internal:8000"
+
+[http_service]
+  internal_port = 80
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

@@ -1,0 +1,37 @@
+# Single-machine deploy: builds frontend, embeds it in the backend image.
+# Used by fly-single.toml. Build context must be the project root.
+#
+# Stage 1 — build the Vue frontend
+FROM node:20-alpine AS frontend
+
+WORKDIR /build
+COPY frontend/package.json frontend/package-lock.json* ./
+RUN npm ci
+COPY frontend/ .
+RUN npm run build
+
+# Stage 2 — Python backend + embedded frontend
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/app/ ./app/
+
+# Copy the compiled frontend where main.py will find it via FRONTEND_DIST_PATH
+COPY --from=frontend /build/dist ./frontend/dist
+
+RUN mkdir -p logs data
+
+RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
+USER appuser
+
+ENV FRONTEND_DIST_PATH=/app/frontend/dist
+
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

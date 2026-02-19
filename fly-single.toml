@@ -1,0 +1,37 @@
+# Single-machine all-in-one deploy (~$3–5/month)
+# Serves both API (/api/*) and compiled frontend (/) from one machine
+# fly deploy --config fly-single.toml
+
+app = "alcivartech-course-creator"
+primary_region = "iad"
+kill_signal = "SIGINT"
+kill_timeout = "5s"
+
+[build]
+  dockerfile = "Dockerfile.single"
+
+[env]
+  PORT = "8000"
+  CORS_ORIGINS = '["https://alcivartech-course-creator.fly.dev"]'
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/v1/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[mounts]
+  source = "course_data_single"
+  destination = "/app/data"

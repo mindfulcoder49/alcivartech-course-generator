@@ -1,0 +1,12 @@
+# Deploy configuration for eval-deploy.sh
+# Copy this file to deploy.conf and fill in your values.
+# deploy.conf is gitignored — never commit it.
+
+EVAL_API_KEY=your-eval-api-key-here
+
+# Optional overrides
+# THRESHOLD=7.0
+# RUNS_PER_CASE=1
+# ADMIN_USERNAME=alex
+# ADMIN_PASSWORD=password
+# SKIP_PROD=0
