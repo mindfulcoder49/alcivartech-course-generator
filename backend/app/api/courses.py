@@ -219,6 +219,18 @@ async def generate_course(
     return EventSourceResponse(event_stream())
 
 
+@router.get("/public", response_model=list[CourseResponse])
+async def list_public_courses(db: AsyncSession = Depends(get_db)):
+    """All completed courses, no auth required."""
+    result = await db.execute(
+        select(Course)
+        .where(Course.status == "completed")
+        .order_by(Course.created_at.desc())
+        .limit(50)
+    )
+    return result.scalars().all()
+
+
 @router.get("/", response_model=list[CourseResponse])
 async def list_courses(
     current_user: User = Depends(get_current_user),
@@ -231,6 +243,18 @@ async def list_courses(
         .limit(50)
     )
     return result.scalars().all()
+
+
+@router.get("/{course_id}/public", response_model=CourseResponse)
+async def get_public_course(course_id: str, db: AsyncSession = Depends(get_db)):
+    """Single completed course, no auth required."""
+    result = await db.execute(
+        select(Course).where(Course.id == course_id, Course.status == "completed")
+    )
+    course = result.scalar_one_or_none()
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return course
 
 
 @router.get("/{course_id}", response_model=CourseResponse)

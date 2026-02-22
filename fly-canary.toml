@@ -21,6 +21,9 @@ kill_timeout = "5s"
   auto_start_machines = true
   min_machines_running = 0
 
+[deploy]
+  strategy = "immediate"
+
   [[http_service.checks]]
     grace_period = "15s"
     interval = "30s"

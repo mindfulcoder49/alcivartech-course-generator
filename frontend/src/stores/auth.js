@@ -6,6 +6,7 @@ const API_BASE = '/api/v1'
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(JSON.parse(localStorage.getItem('user') || 'null'))
   const token = ref(localStorage.getItem('token') || null)
+  const initialized = ref(false)
 
   const isAuthenticated = computed(() => !!token.value && !!user.value)
 
@@ -55,17 +56,22 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchMe() {
-    if (!token.value) return null
+    if (!token.value) {
+      initialized.value = true
+      return null
+    }
     const res = await fetch(`${API_BASE}/auth/me`, {
       headers: { Authorization: `Bearer ${token.value}` },
     })
     if (!res.ok) {
       clearAuth()
+      initialized.value = true
       return null
     }
     const userData = await res.json()
     user.value = userData
     localStorage.setItem('user', JSON.stringify(userData))
+    initialized.value = true
     return userData
   }
 
@@ -73,5 +79,5 @@ export const useAuthStore = defineStore('auth', () => {
     clearAuth()
   }
 
-  return { user, token, isAuthenticated, register, login, logout, fetchMe }
+  return { user, token, isAuthenticated, initialized, register, login, logout, fetchMe }
 })

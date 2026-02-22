@@ -12,7 +12,7 @@ const routes = [
     path: '/',
     name: 'Home',
     component: () => import('../views/HomeView.vue'),
-    meta: { requiresAuth: true },
+    meta: { public: true },
   },
   {
     path: '/build',
@@ -24,7 +24,7 @@ const routes = [
     path: '/courses/:id',
     name: 'CourseDetail',
     component: () => import('../views/CourseDetailView.vue'),
-    meta: { requiresAuth: true },
+    meta: { public: true },
   },
   {
     path: '/admin',
@@ -48,7 +48,7 @@ const routes = [
     path: '/cost',
     name: 'Cost',
     component: () => import('../views/CostView.vue'),
-    meta: { requiresAuth: true },
+    meta: { public: true },
   },
   {
     path: '/how-it-works',
@@ -65,6 +65,13 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const authStore = useAuthStore()
+
+  // On the first navigation of a session, validate any stored token against
+  // the server. This catches expired JWTs and clears stale localStorage state,
+  // which is the main cause of direct-link auth failures after Fly cold starts.
+  if (!authStore.initialized) {
+    await authStore.fetchMe()
+  }
 
   if (to.meta.public) return true
 

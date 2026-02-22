@@ -25,6 +25,7 @@
         <span v-if="course.input_tokens">{{ formatTokens(course.input_tokens + course.output_tokens) }} tokens</span>
       </div>
       <button
+        v-if="showDelete"
         @click.stop="$emit('delete')"
         class="text-xs text-gray-400 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
       >
@@ -39,6 +40,7 @@ import { computed } from 'vue'
 
 const props = defineProps({
   course: { type: Object, required: true },
+  showDelete: { type: Boolean, default: true },
 })
 
 defineEmits(['click', 'delete'])

@@ -100,7 +100,7 @@ if [ "$HTTP_STATUS" != "200" ] && [ "$HTTP_STATUS" != "" ]; then
 fi
 
 if [ ! -s "${TESTSET_FILE}" ]; then
-  die "Failed to export test set. Check ADMIN_TOKEN and TEST_SET_ID."
+  die "Failed to export test set. Check EVAL_API_KEY and TEST_SET_ID."
 fi
 CASE_COUNT=$(jq '.cases | length' "${TESTSET_FILE}")
 info "Exported ${CASE_COUNT} test cases."
@@ -123,15 +123,25 @@ info "Canary token obtained."
 
 # ── Step 4: Import test set into canary ───────────────────────────────────────
 info "Step 4/7 — Importing test set into canary"
-IMPORT_RESP=$(curl -sf -X POST \
+# Strip the 'id' field so canary generates a fresh UUID — avoids primary-key
+# conflicts when the deploy script is run more than once.
+IMPORT_PAYLOAD=$(jq 'del(.id) | .cases = [.cases[] | del(.id)]' "${TESTSET_FILE}")
+
+IMPORT_TMPFILE=$(mktemp)
+IMPORT_HTTP=$(curl -s -w "%{http_code}" -o "${IMPORT_TMPFILE}" -X POST \
   -H "Authorization: Bearer ${CANARY_TOKEN}" \
   -H "Content-Type: application/json" \
-  --data "@${TESTSET_FILE}" \
-  "${CANARY_HOST}/api/v1/eval/import")
+  --data "${IMPORT_PAYLOAD}" \
+  "${CANARY_HOST}/api/v1/eval/import" || echo "000")
+IMPORT_RESP=$(cat "${IMPORT_TMPFILE}"); rm -f "${IMPORT_TMPFILE}"
+
+if [ "${IMPORT_HTTP}" != "201" ]; then
+  die "Import failed (HTTP ${IMPORT_HTTP}): ${IMPORT_RESP}"
+fi
 
 CANARY_TS_ID=$(echo "${IMPORT_RESP}" | jq -r '.id')
 if [ -z "${CANARY_TS_ID}" ] || [ "${CANARY_TS_ID}" = "null" ]; then
-  die "Failed to import test set into canary: ${IMPORT_RESP}"
+  die "Import response missing id: ${IMPORT_RESP}"
 fi
 info "Test set imported on canary as ${CANARY_TS_ID}."
 

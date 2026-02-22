@@ -222,9 +222,11 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { marked } from 'marked'
 import { useCoursesStore } from '../stores/courses.js'
+import { useAuthStore } from '../stores/auth.js'
 
 const route = useRoute()
 const coursesStore = useCoursesStore()
+const authStore = useAuthStore()
 
 const course = ref(null)
 const loading = ref(true)
@@ -337,7 +339,13 @@ const fullRendered = computed(() => marked.parse(course.value?.course_content ??
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
 onMounted(async () => {
   try {
-    course.value = await coursesStore.fetchCourse(route.params.id)
+    if (authStore.isAuthenticated) {
+      course.value = await coursesStore.fetchCourse(route.params.id)
+    } else {
+      const res = await fetch(`/api/v1/courses/${route.params.id}/public`)
+      if (!res.ok) throw new Error('Course not found')
+      course.value = await res.json()
+    }
     loadProgress()
   } catch (e) {
     error.value = e.message
